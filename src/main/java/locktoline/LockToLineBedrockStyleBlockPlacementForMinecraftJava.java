@@ -23,6 +23,7 @@ public class LockToLineBedrockStyleBlockPlacementForMinecraftJava implements Cli
 	private static final double REACH = 4.5;
 	private static final int PLACE_DELAY_TICKS = 4;
 
+	// ---- Placing ----
 	// The last three blocks placed during the current hold (a = oldest, c = newest)
 	private static BlockPos a, b, c;
 	// Non-null means the line is locked and points in this direction
@@ -30,6 +31,11 @@ public class LockToLineBedrockStyleBlockPlacementForMinecraftJava implements Cli
 	private static int cooldown = 0;
 	// True while WE are placing, so our own placements don't trigger the callback below
 	private static boolean injecting = false;
+
+	// ---- Breaking ----
+	// The last three blocks broken during the current hold
+	private static BlockPos breakA, breakB, breakC;
+	private static Direction breakDir = null;
 
 	@Override
 	public void onInitializeClient() {
@@ -51,8 +57,74 @@ public class LockToLineBedrockStyleBlockPlacementForMinecraftJava implements Cli
 		});
 
 		ClientTickEvents.END_CLIENT_TICK.register(LockToLineBedrockStyleBlockPlacementForMinecraftJava::onTick);
+
+		// Letting go of the attack button ends the breaking line
+		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+			if (mc.player == null || !mc.options.keyAttack.isDown()) {
+				resetBreak();
+			}
+		});
 		LOGGER.info("LockToLine loaded");
 	}
+
+	// ================= Breaking =================
+
+	// Called by the mixin before the game mines a block.
+	// While a break line is locked, only the next block along the line may be mined.
+	public static boolean allowBreak(BlockPos pos) {
+		Minecraft mc = Minecraft.getInstance();
+		if (breakDir == null || breakC == null || mc.level == null
+				|| !mc.options.keyAttack.isDown()) {
+			return true;
+		}
+		BlockPos p = breakC;
+		for (int i = 0; i < 6; i++) {
+			p = p.relative(breakDir);
+			if (!mc.level.getBlockState(p).isAir()) {
+				return pos.equals(p);
+			}
+		}
+		return false; // nothing left along the line, so mine nothing until you release
+	}
+
+	// Called by the mixin whenever the game breaks a block
+	public static void onBlockBroken(BlockPos pos) {
+		if (breakDir != null && breakC != null) {
+			int dx = pos.getX() - breakC.getX(), dy = pos.getY() - breakC.getY(), dz = pos.getZ() - breakC.getZ();
+			int k = dx * breakDir.getStepX() + dy * breakDir.getStepY() + dz * breakDir.getStepZ();
+			if (k >= 1 && dx == k * breakDir.getStepX() && dy == k * breakDir.getStepY()
+					&& dz == k * breakDir.getStepZ()) {
+				breakC = pos; // still on the line, keep going
+				return;
+			}
+			resetBreak(); // broke something else, start over
+		}
+		if (pos.equals(breakC)) {
+			return;
+		}
+		breakA = breakB;
+		breakB = breakC;
+		breakC = pos;
+		if (breakA != null) {
+			int dx1 = breakB.getX() - breakA.getX(), dy1 = breakB.getY() - breakA.getY(), dz1 = breakB.getZ() - breakA.getZ();
+			int dx2 = breakC.getX() - breakB.getX(), dy2 = breakC.getY() - breakB.getY(), dz2 = breakC.getZ() - breakB.getZ();
+			if (dx1 == dx2 && dy1 == dy2 && dz1 == dz2) {
+				breakDir = dirFromStep(dx1, dy1, dz1);
+				if (breakDir != null) {
+					LOGGER.info("LockToLine: break line locked, direction {}", breakDir);
+				}
+			}
+		}
+	}
+
+	private static void resetBreak() {
+		breakA = null;
+		breakB = null;
+		breakC = null;
+		breakDir = null;
+	}
+
+	// ================= Placing =================
 
 	private static void recordPlacement(BlockPos pos) {
 		if (pos.equals(c)) {
