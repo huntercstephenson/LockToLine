@@ -66,9 +66,21 @@ public class LockToLineBedrockStyleBlockPlacementForMinecraftJava implements Cli
 			int dx2 = c.getX() - b.getX(), dy2 = c.getY() - b.getY(), dz2 = c.getZ() - b.getZ();
 			if (dx1 == dx2 && dy1 == dy2 && dz1 == dz2) {
 				// null if the step isn't exactly one block along one axis
-				lockDir = Direction.fromDelta(dx1, dy1, dz1);
+				lockDir = dirFromStep(dx1, dy1, dz1);
 			}
 		}
+	}
+
+	private static Direction dirFromStep(int dx, int dy, int dz) {
+		if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) != 1) {
+			return null;
+		}
+		if (dx == 1) return Direction.EAST;
+		if (dx == -1) return Direction.WEST;
+		if (dy == 1) return Direction.UP;
+		if (dy == -1) return Direction.DOWN;
+		if (dz == 1) return Direction.SOUTH;
+		return Direction.NORTH;
 	}
 
 	private static void reset() {
@@ -82,7 +94,7 @@ public class LockToLineBedrockStyleBlockPlacementForMinecraftJava implements Cli
 	private static void onTick(Minecraft mc) {
 		// Letting go of the place button ends the line
 		if (mc.player == null || mc.level == null || mc.gameMode == null
-				|| mc.screen != null || !mc.options.keyUse.isDown()) {
+				|| !mc.options.keyUse.isDown()) {
 			reset();
 			return;
 		}
@@ -123,7 +135,6 @@ public class LockToLineBedrockStyleBlockPlacementForMinecraftJava implements Cli
 			injecting = false;
 		}
 		if (result.consumesAction()) {
-			mc.player.swing(InteractionHand.MAIN_HAND);
 			recordPlacement(next);
 		}
 		cooldown = PLACE_DELAY_TICKS;
