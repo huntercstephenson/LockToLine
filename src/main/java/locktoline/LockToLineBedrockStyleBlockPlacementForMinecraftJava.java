@@ -25,7 +25,7 @@ public class LockToLineBedrockStyleBlockPlacementForMinecraftJava implements Cli
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
 	private static final double REACH = 4.5;
-	private static final int PLACE_DELAY_TICKS = 4;
+	private static final int PLACE_DELAY_TICKS = 2;
 
 	// ---- Placing ----
 	// The last three blocks placed during the current hold (a = oldest, c = newest)
