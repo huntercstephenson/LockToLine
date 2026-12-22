@@ -2,14 +2,14 @@
 	"schemaVersion": 1,
 	"id": "locktoline-bedrock-style-block-placement-for-minecraft-java",
 	"version": "${version}",
-	"name": "LockToLine (Bedrock style block placement for Minecraft Java)",
-	"description": "Hold place and keep building in a straight line, Bedrock style.",
+	"name": "LockToLine",
+	"description": "Bedrock-style line locking for Java: hold place or break and keep building or digging in a straight line.",
 	"authors": [
-		"Hunter"
+		"huntercstephenson"
 	],
 	"contact": {
-		"homepage": "https://fabricmc.net/",
-		"sources": "https://github.com/FabricMC/fabric-example-mod"
+		"homepage": "https://github.com/huntercstephenson/LockToLine",
+		"sources": "https://github.com/huntercstephenson/LockToLine"
 	},
 	"license": "CC0-1.0",
 	"icon": "assets/locktoline-bedrock-style-block-placement-for-minecraft-java/icon.png",
