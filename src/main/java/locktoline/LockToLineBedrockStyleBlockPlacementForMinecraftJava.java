@@ -91,6 +91,38 @@ public class LockToLineBedrockStyleBlockPlacementForMinecraftJava implements Cli
 		cooldown = 0;
 	}
 
+	// True if your crosshair is pointing at the given block (look ray vs. the block's cube)
+	private static boolean aimingAtBlock(Minecraft mc, BlockPos pos) {
+		Vec3 eye = mc.player.getEyePosition();
+		Vec3 look = mc.player.getLookAngle();
+		double[] o = {eye.x, eye.y, eye.z};
+		double[] dir = {look.x, look.y, look.z};
+		double[] lo = {pos.getX(), pos.getY(), pos.getZ()};
+		double tMin = 0.0;
+		double tMax = REACH;
+		for (int i = 0; i < 3; i++) {
+			if (Math.abs(dir[i]) < 1e-9) {
+				if (o[i] < lo[i] || o[i] > lo[i] + 1.0) {
+					return false;
+				}
+			} else {
+				double t1 = (lo[i] - o[i]) / dir[i];
+				double t2 = (lo[i] + 1.0 - o[i]) / dir[i];
+				if (t1 > t2) {
+					double tmp = t1;
+					t1 = t2;
+					t2 = tmp;
+				}
+				tMin = Math.max(tMin, t1);
+				tMax = Math.min(tMax, t2);
+				if (tMin > tMax) {
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
 	private static void onTick(Minecraft mc) {
 		// Letting go of the place button ends the line
 		if (mc.player == null || mc.level == null || mc.gameMode == null
@@ -118,6 +150,10 @@ public class LockToLineBedrockStyleBlockPlacementForMinecraftJava implements Cli
 		BlockPos next = c.relative(lockDir);
 		if (!mc.level.getBlockState(next).isAir()) {
 			return; // line is blocked, wait until you release
+		}
+		// Keep building only while you're aiming at the last placed block, like Bedrock
+		if (!aimingAtBlock(mc, c)) {
+			return;
 		}
 		// Click the face of the last block that points along the line
 		Vec3 hitPos = Vec3.atCenterOf(c).add(
