@@ -10,6 +10,10 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -21,7 +25,7 @@ public class LockToLineBedrockStyleBlockPlacementForMinecraftJava implements Cli
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
 	private static final double REACH = 4.5;
-	private static final int PLACE_DELAY_TICKS = 2;
+	private static final int PLACE_DELAY_TICKS = 4;
 
 	// ---- Placing ----
 	// The last three blocks placed during the current hold (a = oldest, c = newest)
@@ -230,6 +234,20 @@ public class LockToLineBedrockStyleBlockPlacementForMinecraftJava implements Cli
 		// Click the face of the last block that points along the line
 		Vec3 hitPos = Vec3.atCenterOf(c).add(
 				lockDir.getStepX() * 0.5, lockDir.getStepY() * 0.5, lockDir.getStepZ() * 0.5);
+
+		// Stairs, slabs and trapdoors pick top or bottom half from how high on the face you click.
+		// Copy the half of the last block so the line stays consistent.
+		BlockState cState = mc.level.getBlockState(c);
+		boolean top = false;
+		if (cState.hasProperty(BlockStateProperties.HALF)) {
+			top = cState.getValue(BlockStateProperties.HALF) == Half.TOP;
+		} else if (cState.hasProperty(BlockStateProperties.SLAB_TYPE)) {
+			top = cState.getValue(BlockStateProperties.SLAB_TYPE) == SlabType.TOP;
+		}
+		if (lockDir != Direction.UP && lockDir != Direction.DOWN) {
+			hitPos = new Vec3(hitPos.x, c.getY() + (top ? 0.75 : 0.25), hitPos.z);
+		}
+
 		if (mc.player.getEyePosition().distanceToSqr(hitPos) > REACH * REACH) {
 			return; // out of reach, wait for you to walk closer
 		}
